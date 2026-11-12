@@ -1,0 +1,125 @@
+# Local dev stack for all Pepperzo APIs + webs. Run: docker compose up -d --build
+# Mobile apps (Expo) run on the host, see README in each app (npx expo start).
+name: pepperzo-local
+
+x-api: &api
+  depends_on:
+    postgres: { condition: service_healthy }
+    kafka: { condition: service_started }
+  environment: &api-env
+    DB_USERNAME: pepperzo
+    DB_PASSWORD: pepperzo
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    MAIL_USERNAME: ""
+    MAIL_PASSWORD: ""
+    JWT_SECRET: local-dev-jwt-secret-local-dev-jwt-secret-local-dev-jwt-secret-1234
+    CORS_ORIGIN: http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: pepperzo
+      POSTGRES_PASSWORD: pepperzo
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./pepperzo-deploy/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pepperzo"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:3.9.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    volumes:
+      - kafkadata:/var/lib/kafka/data
+
+  pepperzo-api:
+    <<: *api
+    build: ./pepperzo/pepperzo-api
+    ports: ["8081:8081"]
+    environment:
+      <<: *api-env
+      DB_URL: jdbc:postgresql://postgres:5432/pepperzo
+      INTERNAL_KEY: local-internal-key
+      RESTAURANT_API_URL: http://pepperzo-resturant-api:8082
+      DRIVER_API_URL: http://pepperzo-driver-api:8083
+      RAZORPAY_KEY_ID: "rzp_test_ToJqXE767hMULJ"
+      RAZORPAY_KEY_SECRET: "0Jixwn1Pfyj8VeTZjpdqvkkX"
+
+  pepperzo-resturant-api:
+    <<: *api
+    build: ./pepperzo-resturant/pepperzo-resturant-api
+    ports: ["8082:8082"]
+    environment:
+      <<: *api-env
+      DB_URL: jdbc:postgresql://postgres:5432/pepperzo_resturant
+      INTERNAL_API_KEY: local-internal-key
+
+  pepperzo-driver-api:
+    <<: *api
+    build: ./pepperzo-driver/pepperzo-driver-api
+    ports: ["8083:8083"]
+    environment:
+      <<: *api-env
+      DB_URL: jdbc:postgresql://postgres:5432/pepperzo_driver
+      INTERNAL_KEY: local-internal-key
+
+  pepperzo-admin-api:
+    <<: *api
+    build: ./pepperzo-admin/pepperzo-admin-api
+    ports: ["8084:8084"]
+    environment:
+      <<: *api-env
+      DB_URL: jdbc:postgresql://postgres:5432/pepperzo_admin
+      RESTAURANT_API_BASE: http://pepperzo-resturant-api:8082
+      DRIVER_API_BASE: http://pepperzo-driver-api:8083
+      RESTAURANT_INTERNAL_KEY: local-internal-key
+      DRIVER_INTERNAL_KEY: local-internal-key
+      PUBLIC_BASE_URL: http://localhost:8084
+      ADMIN_EMAIL: admin@pepperzo.com
+      ADMIN_PASSWORD: Admin@123
+
+  pepperzo-web:
+    build:
+      context: ./pepperzo/pepperzo-web
+      args: { VITE_API_URL: "http://localhost:8081" }
+    ports: ["5173:80"]
+
+  pepperzo-resturant-web:
+    build:
+      context: ./pepperzo-resturant/pepperzo-resturant-web
+      args: { VITE_API_URL: "http://localhost:8082" }
+    ports: ["5174:80"]
+
+  pepperzo-driver-web:
+    build:
+      context: ./pepperzo-driver/pepperzo-driver-web
+      args: { VITE_API_URL: "http://localhost:8083" }
+    ports: ["5175:80"]
+
+  pepperzo-admin-web:
+    build:
+      context: ./pepperzo-admin/pepperzo-admin-web
+      args:
+        VITE_API_URL: "http://localhost:8084"
+        VITE_RESTAURANT_API_URL: "http://localhost:8082"
+        VITE_DRIVER_API_URL: "http://localhost:8083"
+    ports: ["5176:80"]
+
+volumes:
+  pgdata:
+  kafkadata:

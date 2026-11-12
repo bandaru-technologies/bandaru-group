@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: tokenshop
+  datasource:
+    url: jdbc:postgresql://localhost:5432/tokenshop
+    username: manbanda
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true

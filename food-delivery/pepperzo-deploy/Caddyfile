@@ -1,0 +1,29 @@
+api.{$DOMAIN} {
+	reverse_proxy customer-api:8081 {
+		flush_interval -1
+	}
+}
+restaurant-api.{$DOMAIN} {
+	reverse_proxy restaurant-api:8082
+}
+driver-api.{$DOMAIN} {
+	reverse_proxy driver-api:8083
+}
+admin-api.{$DOMAIN} {
+	reverse_proxy admin-api:8084
+}
+{$DOMAIN} {
+	reverse_proxy customer-web:80
+}
+www.{$DOMAIN}, app.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+partner.{$DOMAIN} {
+	reverse_proxy restaurant-web:80
+}
+rider.{$DOMAIN} {
+	reverse_proxy driver-web:80
+}
+admin.{$DOMAIN} {
+	reverse_proxy admin-web:80
+}

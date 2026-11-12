@@ -1,0 +1,143 @@
+# Run from this folder on the server. All repos must sit next to this folder (see bootstrap.sh).
+name: pepperzo
+
+x-api-common: &api
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    kafka: { condition: service_started }
+  environment: &api-env
+    DB_USERNAME: ${DB_USERNAME}
+    DB_PASSWORD: ${DB_PASSWORD}
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    SMS_PROVIDER: ${SMS_PROVIDER:-sns}
+    AWS_REGION: ${AWS_REGION:-ap-south-1}
+    AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+    AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+    SMS_SENDER_ID: ${SMS_SENDER_ID:-}
+    SMS_ENTITY_ID: ${SMS_ENTITY_ID:-}
+    SMS_TEMPLATE_ID: ${SMS_TEMPLATE_ID:-}
+    JWT_SECRET: ${JWT_SECRET}
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:3.9.0
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    volumes:
+      - kafkadata:/var/lib/kafka/data
+
+  customer-api:
+    <<: *api
+    build: ../pepperzo/pepperzo-api
+    environment:
+      <<: *api-env
+      DB_URL: jdbc:postgresql://postgres:5432/pepperzo
+      INTERNAL_KEY: ${INTERNAL_KEY}
+      RESTAURANT_API_URL: http://restaurant-api:8082
+      DRIVER_API_URL: http://driver-api:8083
+      CORS_ORIGIN: https://${DOMAIN},https://www.${DOMAIN},https://app.${DOMAIN}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
+      DEMO_PHONE: ${DEMO_PHONE:-}
+      DEMO_CODE: ${DEMO_CODE:-}
+
+  restaurant-api:
+    <<: *api
+    build: ../pepperzo-resturant/pepperzo-resturant-api
+    environment:
+      <<: *api-env
+      DB_URL: jdbc:postgresql://postgres:5432/pepperzo_resturant
+      INTERNAL_API_KEY: ${INTERNAL_KEY}
+      CORS_ORIGIN: https://partner.${DOMAIN}
+
+  driver-api:
+    <<: *api
+    build: ../pepperzo-driver/pepperzo-driver-api
+    environment:
+      <<: *api-env
+      DB_URL: jdbc:postgresql://postgres:5432/pepperzo_driver
+      INTERNAL_KEY: ${INTERNAL_KEY}
+      CORS_ORIGIN: https://rider.${DOMAIN}
+
+  admin-api:
+    <<: *api
+    build: ../pepperzo-admin/pepperzo-admin-api
+    environment:
+      <<: *api-env
+      DB_URL: jdbc:postgresql://postgres:5432/pepperzo_admin
+      RESTAURANT_API_BASE: http://restaurant-api:8082
+      DRIVER_API_BASE: http://driver-api:8083
+      RESTAURANT_INTERNAL_KEY: ${INTERNAL_KEY}
+      DRIVER_INTERNAL_KEY: ${INTERNAL_KEY}
+      PUBLIC_BASE_URL: https://admin-api.${DOMAIN}
+      ADMIN_PHONE: ${ADMIN_PHONE}
+      CORS_ORIGIN: https://admin.${DOMAIN}
+
+  customer-web:
+    restart: unless-stopped
+    build:
+      context: ../pepperzo/pepperzo-web
+      args: { VITE_API_URL: "https://api.${DOMAIN}" }
+
+  restaurant-web:
+    restart: unless-stopped
+    build:
+      context: ../pepperzo-resturant/pepperzo-resturant-web
+      args: { VITE_API_URL: "https://restaurant-api.${DOMAIN}" }
+
+  driver-web:
+    restart: unless-stopped
+    build:
+      context: ../pepperzo-driver/pepperzo-driver-web
+      args: { VITE_API_URL: "https://driver-api.${DOMAIN}" }
+
+  admin-web:
+    restart: unless-stopped
+    build:
+      context: ../pepperzo-admin/pepperzo-admin-web
+      args:
+        VITE_API_URL: "https://admin-api.${DOMAIN}"
+        VITE_RESTAURANT_API_URL: "https://restaurant-api.${DOMAIN}"
+        VITE_DRIVER_API_URL: "https://driver-api.${DOMAIN}"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on: [customer-api, restaurant-api, driver-api, admin-api, customer-web, restaurant-web, driver-web, admin-web]
+
+volumes:
+  pgdata:
+  kafkadata:
+  caddydata:

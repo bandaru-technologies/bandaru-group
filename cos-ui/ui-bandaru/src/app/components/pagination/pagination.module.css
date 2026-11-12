@@ -1,0 +1,59 @@
+/* src/app/products/components/pagination.module.css */
+.paginationContainer {
+  display: flex;
+  width: 100%; /* ◄ Forces the component to take up all available horizontal space */
+  align-items: center;
+  justify-content: space-between; /* ◄ Pushes status text to the left and navigation buttons to the right */
+  box-sizing: border-box;
+  padding: 12px 24px;
+  margin-top: 16px;
+  background-color: var(--secondary);
+  border-top: 1px solid var(--secondary-border);
+}
+
+.statusText {
+  font-size: 14px;
+  color: var(--ghost-text);
+}
+
+.navigationDeck {
+  display: flex;
+  align-items: center;
+  /* Negative margin trick to merge your button borders seamlessly without overlapping */
+  gap: 0px;
+}
+
+/* Optional: Targets buttons inside your navigation deck to strip side-radii cleanly */
+.navigationDeck button {
+  border-radius: 0;
+}
+.navigationDeck button:first-child {
+  border-top-left-radius: var(--radius-button);
+  border-bottom-left-radius: var(--radius-button);
+}
+.navigationDeck button:last-child {
+  border-top-right-radius: var(--radius-button);
+  border-bottom-right-radius: var(--radius-button);
+}
+.pageSizeSelectorWrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ghost-text);
+}
+
+.selectorMenu {
+  padding: 4px 12px;
+  border-radius: var(--radius-button);
+  border: 1px solid var(--secondary-border);
+  background-color: var(--secondary);
+  color: var(--secondary-text);
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+}
+
+.selectorMenu:focus {
+  border-color: var(--primary);
+}

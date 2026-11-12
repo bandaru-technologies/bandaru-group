@@ -1,0 +1,85 @@
+/* src/app/components/ui/GenericTable/generic-table.module.css */
+.mainContainerWrapper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.toolbarWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.statusSection {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--secondary-text);
+}
+.blueText {
+  color: var(--primary);
+  font-weight: 600;
+}
+.actionsSection {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.allPurgeBtn {
+  background-color: transparent !important;
+  color: var(--danger) !important;
+  border: 1px solid var(--danger) !important;
+}
+.allPurgeBtn:hover {
+  background-color: var(--ghost-hover) !important;
+}
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--secondary-border);
+  border-radius: var(--radius-button);
+}
+.customGenericTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.tableHeaderRow {
+  background-color: var(--secondary-hover);
+  border-bottom: 2px solid var(--secondary-border);
+}
+.thCell {
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--secondary-text);
+  user-select: none;
+}
+.headerContent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tableBodyRow {
+  border-bottom: 1px solid var(--secondary-border);
+  transition: background-color var(--transition-speed);
+}
+.tableBodyRow:hover {
+  background-color: var(--ghost-hover);
+}
+.selectedRow {
+  background-color: var(--secondary-hover);
+}
+.tdCell {
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--secondary-text);
+}
+.textCenter {
+  text-align: center;
+}
+.doubleArrow {
+  font-size: 10px;
+  opacity: 0.3;
+}

@@ -1,0 +1,243 @@
+/* src/app/products/products.module.css */
+
+.container {
+  padding: 0;
+  max-width: 1110px;
+  margin: 0 auto;
+  /* background-color: var(--bg-surface); */
+  min-height: 100vh;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  color: var(--text-main);
+}
+
+.hdr {
+  font-size: 14px;
+  padding: 0 0 10px 0;
+}
+
+.mainWrapper {
+  width: 100%;
+  overflow-x: auto;
+  padding: 12px;
+}
+
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--table-border);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.productTable {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+
+.selectedItems {
+  padding: 8px 10px 12px;
+  background-color: #f7fafc !important; /* Slightly darker light-blue on hover */
+  margin-bottom: 10px;
+  color: var(--text-muted);
+}
+
+.tableHeaderRow {
+  /* background-color: #f7fafc; */
+  border-bottom: 1px solid var(--table-border);
+  color: var(--text-main);
+}
+
+.thCell {
+  padding: 10px 8px;
+  width: 16%;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  /* color: #64748b; */
+}
+.thCell:first-child {
+  width: 7%;
+}
+.thCell:nth-child(2) {
+  width: 7%;
+}
+.thCell:nth-child(3) {
+  width: 28%;
+}
+.thCell:nth-child(5) {
+  width: 14%;
+}
+.thCell:nth-child(7) {
+  width: 18%;
+}
+
+.tableBodyRow {
+  /* border-bottom: 1px solid #f1f5f9; */
+  border-bottom: 1px solid var(--table-border);
+  transition: background-color 0.15s ease;
+}
+/* .tableBodyRow:hover {
+  background-color: rgba(248, 250, 252, 0.7);
+} */
+.tableBodyRow:last-child {
+  border: 0;
+}
+
+.tdCell {
+  padding: 10px 8px;
+  width: 16%;
+  color: var(--text-main);
+}
+.tdCell:first-child {
+  width: 7%;
+}
+.tdCell:nth-child(2) {
+  width: 7%;
+}
+.tdCell:nth-child(3) {
+  width: 28%;
+}
+.tdCell:nth-child(5) {
+  width: 14%;
+}
+.tdCell:nth-child(7) {
+  width: 18%;
+}
+
+.productLink {
+  text-decoration: none;
+  color: var(--link-primary);
+  font-weight: 500;
+  display: block;
+}
+.productLink:hover {
+  color: var(--link-primary-hover);
+}
+
+/* Hovering over the row turns the text link blue */
+.tableBodyRow:hover .productLink {
+  color: var(--link-secondary-hover);
+  font-size: 13px;
+}
+
+.textRight {
+  text-align: right;
+}
+.textLeft {
+  text-align: left;
+}
+.textCenter {
+  text-align: center;
+}
+
+.priceCell {
+  font-weight: 600;
+  color: var(--success-main);
+}
+
+/* New Highlighted Row State Style */
+.selectedRow {
+  background-color: #f0f7ff !important; /* Soft, light blue tint */
+  border-left: 3px solid var(--focus-ring); /* Accent blue side highlight anchor */
+  transition: background-color 0.15s ease;
+}
+
+.selectedRow:hover {
+  background-color: #e0f2fe !important; /* Slightly darker light-blue on hover */
+}
+
+.chip {
+  background-color: var(--bg-chip);
+  padding: 2px 4px;
+  border-radius: 10px;
+  font-size: 12px;
+  min-width: 52px;
+  display: inline-block;
+  text-align: center;
+}
+.chip.full {
+  background-color: var(--success-low);
+  border: 1px solid var(--success-main);
+  color: var(--success-main);
+}
+.chip.medium {
+  background-color: var(--warn-low);
+  border: 1px solid var(--warn-main);
+  color: var(--warn-main);
+}
+.chip.low {
+  background-color: var(--error-low);
+  border: 1px solid var(--error-main);
+  color: var(--error-main);
+}
+
+.successState {
+  background-color: transparent;
+  border: 1px solid var(--success-main);
+  color: var(--success-main);
+}
+.warnState {
+  background-color: transparent;
+  border: 1px solid var(--warn-main);
+  color: var(--warn-main);
+}
+.errState {
+  background-color: transparent;
+  border: 1px solid var(--error-main);
+  color: var(--error-main);
+}
+.itemSearchWrapper {
+  padding: 8px 16px;
+  /* height: 1.25rem; */
+  line-height: 1.45;
+  font-size: 14px;
+  margin-bottom: 18px;
+  background-color: var(--bg-surface);
+  border: 1px solid #64748b;
+  display: inline-flex;
+  border-radius: 8px;
+}
+.itemSearch {
+  /* padding: 8px 16px; */
+  height: 1.25rem;
+  line-height: 1.45;
+  font-size: 14px;
+  /* margin-bottom: 18px; */
+  border: 0;
+  background: none;
+}
+input[type="text"]:focus,
+input[type="text"]:focus-visible {
+  outline: none;
+  border-color: transparent;
+}
+
+.singleDel {
+  padding: 10px;
+  background-color: var(--warn-low);
+  border: 1px solid var(--warn-main);
+  border-radius: 6px;
+  color: var(--warn-main);
+  margin-right: 18px;
+}
+.singleEdit {
+  padding: 10px;
+  background-color: var(--primary-low);
+  border: 1px solid var(--primary-main);
+  border-radius: 6px;
+  color: var(--primary-main);
+  margin-right: 18px;
+}
+.allDel {
+  padding: 10px;
+  background-color: var(--error-low);
+  border: 1px solid var(--error-main);
+  border-radius: 6px;
+  color: var(--error-main);
+}

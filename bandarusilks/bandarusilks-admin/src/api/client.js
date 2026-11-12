@@ -1,0 +1,42 @@
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+
+/**
+ * Thin fetch wrapper around the Spring Boot backend. Attaches the JWT
+ * (if present) as a Bearer token and normalizes error handling so callers
+ * just get back parsed JSON or a thrown Error with the backend's message.
+ */
+async function request(path, { method = 'GET', body, token } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  const text = await res.text();
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text; // backend returned plain text (e.g. /api/users/me)
+    }
+  }
+
+  if (!res.ok) {
+    const message = data?.message || `Request failed with status ${res.status}`;
+    throw new Error(message);
+  }
+
+  return data;
+}
+
+export const authApi = {
+  register: (username, password) =>
+    request('/api/auth/register', { method: 'POST', body: { username, password } }),
+  login: (username, password) =>
+    request('/api/auth/login', { method: 'POST', body: { username, password } }),
+  me: (token) => request('/api/users/me', { token }),
+};

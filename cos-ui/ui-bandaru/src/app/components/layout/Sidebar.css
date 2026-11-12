@@ -1,0 +1,92 @@
+.sidebar {
+  /* Set a baseline width for the closed state */
+  width: 0px;
+  flex-shrink: 0;
+  border-right: 0px solid #ddd; /* Controlled dynamically to avoid random lines when closed */
+  overflow: hidden;
+  /* Animate the width instead of translating position */
+  transition:
+    width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    padding 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.3s ease;
+}
+/* 1. Fully Open Layout */
+.sidebar.sidebarOpen {
+  width: 240px;
+  padding: 14px;
+  border-right: 1px solid #ddd;
+}
+/* 2. Icon Peek Layout */
+.sidebar.sidebarPeek {
+  width: 60px;
+  padding: 14px 8px; /* Slightly thinner padding to keep icons perfectly centered */
+  border-right: 1px solid #ddd;
+}
+/* 3. Fully Closed Layout */
+.sidebar.sidebarClosed {
+  width: 0px;
+  padding: 0px;
+  border-right: 0px solid transparent;
+}
+/* Universal Nav Row Config */
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* Prevent menu items from awkwardly line-wrapping during animation */
+
+/* Gracefully handle title/text rendering based on your dataset layout attributes */
+.sidebar[data-sidebar-state="peek"] span,
+.sidebar[data-sidebar-state="closed"] span {
+  display: none;
+}
+
+.nav-section {
+  margin-bottom: 20px;
+}
+
+.nav-title {
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  margin-bottom: 6px;
+  padding: 10px 10px;
+  color: var(--link-primary);
+  text-decoration: none;
+  border-radius: 8px;
+  font-size: 14px;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.nav-item:hover {
+  color: var(--link-secondary);
+  background: #eef2ff;
+}
+
+.nav-item.active {
+  color: var(--secondary-hover);
+  background: #eef2ff;
+  font-weight: 500;
+}
+
+.nav-icon {
+  width: 20px;
+  min-width: 20px;
+  text-align: center;
+}
+
+.nav-label {
+  flex: 1;
+}

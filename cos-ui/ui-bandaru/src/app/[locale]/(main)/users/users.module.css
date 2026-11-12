@@ -1,0 +1,23 @@
+.badge {
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+.statusActive {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+.statusSuspended {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+.statusPending {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+.roleText {
+  font-weight: 500;
+  color: var(--secondary-text);
+}

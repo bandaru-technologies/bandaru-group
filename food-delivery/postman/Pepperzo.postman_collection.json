@@ -1,0 +1,3150 @@
+{
+  "info": {
+    "name": "Pepperzo",
+    "description": "All Pepperzo APIs. Run a Login request in each folder first; it saves the JWT to a collection variable. | Security hardening: codes lock after 5 wrong attempts, 60s resend throttle (429), min password 6, tokens revoked on password reset, documents need auth, admin endpoints need ADMIN role. New envs: JWT_SECRET, INTERNAL_KEY / INTERNAL_API_KEY, LOG_AUTH_CODES / AUTH_LOG_CODES.\n\nFlow update: order paid -> AVAILABLE for drivers -> driver accepts (pickup code) -> restaurant sees order -> restaurant POST /api/orders/{id}/prepare {prepMinutes} -> driver gets prepMinutes/preparingAt and navigates -> ready -> handover with code -> delivered.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Customer API",
+      "item": [
+        {
+          "name": "Auth",
+          "item": [
+            {
+              "name": "Register (sends 6-digit code)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/auth/register",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"new.customer@example.com\",\n  \"password\": \"Passw0rd!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Returns {email, verificationRequired, message}. No token until the email is verified.\n\nUpdate: Min password 6 chars."
+              }
+            },
+            {
+              "name": "Verify email (returns JWT)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/auth/verify-email",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "verify-email"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"new.customer@example.com\",\n  \"code\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: A code is invalidated after 5 wrong attempts (400); request a new one."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const t = pm.response.json().token;",
+                      "  if (t) pm.collectionVariables.set(\"customerToken\", t);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Resend verification code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/auth/resend-verification",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "resend-verification"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"new.customer@example.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: Rate limited: 429 if a code was sent in the last 60s. A code is burned after 5 wrong attempts."
+              }
+            },
+            {
+              "name": "Login (saves token)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/auth/login",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"test1@t.com\",\n  \"password\": \"test\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Unverified accounts get 403 and a fresh code by email."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const t = pm.response.json().token;",
+                      "  if (t) pm.collectionVariables.set(\"customerToken\", t);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Forgot password (sends code)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/auth/forgot-password",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "forgot-password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"test1@t.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: Always 204. 60s resend throttle is silent."
+              }
+            },
+            {
+              "name": "Reset password",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/auth/reset-password",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "reset-password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"test1@t.com\",\n  \"code\": \"123456\",\n  \"newPassword\": \"NewPassw0rd!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: Min password 6 chars. Bumps tokenVersion: all old JWTs return 401. Does not verify the email."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profile",
+          "item": [
+            {
+              "name": "Get profile",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/profile",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profile"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Update profile (phone = 10 digits)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/profile",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profile"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test User\",\n  \"phone\": \"9876543210\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restaurants (public)",
+          "item": [
+            {
+              "name": "List restaurants",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{customerUrl}}/api/restaurants",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "restaurants"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Restaurant detail + menu",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{customerUrl}}/api/restaurants/{{restaurantId}}",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "restaurants",
+                    "{{restaurantId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Search dishes",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{customerUrl}}/api/restaurants/dishes?q=biryani",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "restaurants",
+                    "dishes"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "biryani"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Orders",
+          "item": [
+            {
+              "name": "Place order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/orders",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "orders"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"restaurantId\": 62,\n  \"deliveryAddress\": \"Home, 618, 3rd C Cross Rd, Kalyan Nagar, Bengaluru 560043\",\n  \"items\": [\n    {\n      \"menuItemId\": 336,\n      \"quantity\": 1\n    }\n  ],\n  \"tip\": 30,\n  \"instructions\": \"Leave at the door. Avoid ringing bell\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: New: 400 unknown variant / quantity>50 after merging; 409 restaurant is closed; duplicate lines are merged; amounts rounded to 2dp."
+              }
+            },
+            {
+              "name": "My orders",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/orders",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "orders"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Order detail",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/orders/{{orderId}}",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "orders",
+                    "{{orderId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Live tracking",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/orders/{{orderId}}/tracking",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "orders",
+                    "{{orderId}}",
+                    "tracking"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payments",
+          "item": [
+            {
+              "name": "Payments config (online enabled, platformFee, gstPercent)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/payments/config",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "payments",
+                    "config"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Create Razorpay payment (creates PAYMENT_PENDING order)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/payments/create",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "payments",
+                    "create"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"restaurantId\": 62,\n  \"deliveryAddress\": \"Home, 618, 3rd C Cross Rd, Kalyan Nagar, Bengaluru 560043\",\n  \"items\": [\n    {\n      \"menuItemId\": 336,\n      \"quantity\": 1\n    }\n  ],\n  \"tip\": 30,\n  \"instructions\": \"Leave at the door. Avoid ringing bell\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: Order row is saved only after Razorpay returns an order id (502 on Razorpay failure, no orphan). 409 if restaurant closed."
+              }
+            },
+            {
+              "name": "Verify Razorpay payment (marks order PLACED)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/payments/verify",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "payments",
+                    "verify"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderId\": 1,\n  \"razorpayPaymentId\": \"pay_xxx\",\n  \"razorpaySignature\": \"signature_from_razorpay_checkout\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: Idempotent (locked). Also checks amount/status with Razorpay: 400 mismatch, 502 if Razorpay unreachable."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cart (cross-device sync)",
+          "item": [
+            {
+              "name": "Get saved cart",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/cart",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cart"
+                  ]
+                },
+                "description": "Returns {data, updatedAt}. data is the cart JSON string; empty string and updatedAt 0 when nothing is saved."
+              }
+            },
+            {
+              "name": "Save cart",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{customerUrl}}/api/cart",
+                  "host": [
+                    "{{customerUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cart"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": \"{\\\"restaurantId\\\":62,\\\"restaurantName\\\":\\\"Spice Route\\\",\\\"items\\\":[{\\\"menuItemId\\\":336,\\\"name\\\":\\\"Biryani\\\",\\\"price\\\":250,\\\"veg\\\":false,\\\"quantity\\\":2}]}\",\n  \"updatedAt\": 1760380000000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Latest edit wins: if the stored updatedAt is newer than the one sent, nothing is overwritten and the stored cart is returned. data max 20000 chars."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pickup places (clothing, malls)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{customerApi}}/api/pickup/places",
+              "host": [
+                "{{customerApi}}"
+              ],
+              "path": [
+                "api",
+                "pickup",
+                "places"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Offers",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{customerApi}}/api/offers",
+              "host": [
+                "{{customerApi}}"
+              ],
+              "path": [
+                "api",
+                "offers"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Trending dishes",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{customerApi}}/api/trending?limit=20",
+              "host": [
+                "{{customerApi}}"
+              ],
+              "path": [
+                "api",
+                "trending"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Restaurant API",
+      "item": [
+        {
+          "name": "Auth",
+          "item": [
+            {
+              "name": "Register (sends 6-digit code)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/auth/register",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"new.restaurant@example.com\",\n  \"password\": \"Passw0rd!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Returns {email, verificationRequired, message}. No token until the email is verified."
+              }
+            },
+            {
+              "name": "Verify email (returns JWT)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/auth/verify-email",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "verify-email"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"new.restaurant@example.com\",\n  \"code\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const t = pm.response.json().token;",
+                      "  if (t) pm.collectionVariables.set(\"restaurantToken\", t);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Resend verification code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/auth/resend-verification",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "resend-verification"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"new.restaurant@example.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: 429 with Retry-After if resent within 60s."
+              }
+            },
+            {
+              "name": "Login (saves token)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/auth/login",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"rest1@t.com\",\n  \"password\": \"test\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Unverified accounts get 403 and a fresh code by email."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const t = pm.response.json().token;",
+                      "  if (t) pm.collectionVariables.set(\"restaurantToken\", t);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Forgot password (sends code)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/auth/forgot-password",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "forgot-password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"rest1@t.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Reset password",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/auth/reset-password",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "reset-password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"rest1@t.com\",\n  \"code\": \"123456\",\n  \"newPassword\": \"NewPassw0rd!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: Min password 6. Old JWTs return 401 afterwards. Does not verify the email."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profile",
+          "item": [
+            {
+              "name": "Get profile",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/profile",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profile"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Update profile (phone = 10 digits)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/profile",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profile"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test User\",\n  \"phone\": \"9876543210\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Onboarding",
+          "item": [
+            {
+              "name": "Get my restaurant",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/restaurant",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "restaurant"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Step 1 - Register restaurant (creates DRAFT)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/restaurant",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "restaurant"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Restaurant\",\n  \"legalName\": \"Test Foods Pvt Ltd\",\n  \"ownerName\": \"Owner\",\n  \"designation\": \"Owner\",\n  \"description\": \"\",\n  \"restaurantType\": \"Restaurant\",\n  \"cuisines\": \"Indian\",\n  \"phone\": \"9876543210\",\n  \"outlets\": 1,\n  \"addressLine\": \"12 MG Road\",\n  \"landmark\": \"\",\n  \"city\": \"Hyderabad\",\n  \"pincode\": \"500001\",\n  \"latitude\": 17.385,\n  \"longitude\": 78.4867,\n  \"restaurantPhotoUrl\": \"/api/documents/...\",\n  \"coverImageUrl\": \"/api/documents/...\",\n  \"supportEmail\": \"support@example.com\",\n  \"ownerPhone\": \"9876543211\",\n  \"contactEmail\": \"owner@example.com\",\n  \"alternatePhone\": \"\",\n  \"preferredContact\": \"Phone\",\n  \"addressLine2\": \"\",\n  \"state\": \"Telangana\",\n  \"country\": \"India\"\n}"
+                }
+              }
+            },
+            {
+              "name": "Step 1 - Update registration",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/restaurant",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "restaurant"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Restaurant\",\n  \"legalName\": \"Test Foods Pvt Ltd\",\n  \"ownerName\": \"Owner\",\n  \"designation\": \"Owner\",\n  \"description\": \"\",\n  \"restaurantType\": \"Restaurant\",\n  \"cuisines\": \"Indian\",\n  \"phone\": \"9876543210\",\n  \"outlets\": 1,\n  \"addressLine\": \"12 MG Road\",\n  \"landmark\": \"\",\n  \"city\": \"Hyderabad\",\n  \"pincode\": \"500001\",\n  \"latitude\": 17.385,\n  \"longitude\": 78.4867,\n  \"restaurantPhotoUrl\": \"/api/documents/...\",\n  \"coverImageUrl\": \"/api/documents/...\",\n  \"supportEmail\": \"support@example.com\",\n  \"ownerPhone\": \"9876543211\",\n  \"contactEmail\": \"owner@example.com\",\n  \"alternatePhone\": \"\",\n  \"preferredContact\": \"Phone\",\n  \"addressLine2\": \"\",\n  \"state\": \"Telangana\",\n  \"country\": \"India\"\n}"
+                },
+                "description": "Update: Approved restaurants changing address/location go back to PENDING_APPROVAL."
+              }
+            },
+            {
+              "name": "Step 2 - Business verification",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/restaurant/verification",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "restaurant",
+                    "verification"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fssaiType\": \"State licence\",\n  \"fssaiLicense\": \"12345678901234\",\n  \"fssaiDocUrl\": \"/api/documents/...\",\n  \"panNumber\": \"ABCDE1234F\",\n  \"gstin\": \"\",\n  \"businessRegDocUrl\": \"/api/documents/...\",\n  \"licenseDocUrl\": \"\",\n  \"ownerIdDocUrl\": \"\",\n  \"bankAccountHolder\": \"Owner\",\n  \"bankAccountNumber\": \"123456789012\",\n  \"bankIfsc\": \"HDFC0001234\",\n  \"bankName\": \"HDFC Bank\",\n  \"bankAccountType\": \"Current Account\",\n  \"agreementAccepted\": true,\n  \"fssaiValidFrom\": \"2025-01-01\",\n  \"fssaiValidUntil\": \"2030-01-01\",\n  \"registeredBusinessName\": \"Test Foods Pvt Ltd\",\n  \"businessConstitution\": \"Private Limited Company\",\n  \"panDocUrl\": \"\",\n  \"gstRegistered\": false,\n  \"gstCertUrl\": \"\",\n  \"signatoryName\": \"Owner\",\n  \"signatoryProofUrl\": \"\",\n  \"cancelledChequeUrl\": \"\"\n}"
+                },
+                "description": "Update: Approved restaurants editing documents/bank/tax ids go back to PENDING_APPROVAL. Document URLs must be the caller's own uploads (400 otherwise)."
+              }
+            },
+            {
+              "name": "Step 4 - Operations",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/restaurant/operations",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "restaurant",
+                    "operations"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"weeklyHours\": \"{\\\"mon\\\": {\\\"open\\\": true, \\\"from\\\": \\\"09:00\\\", \\\"to\\\": \\\"22:00\\\"}, \\\"tue\\\": {\\\"open\\\": true, \\\"from\\\": \\\"09:00\\\", \\\"to\\\": \\\"22:00\\\"}, \\\"wed\\\": {\\\"open\\\": true, \\\"from\\\": \\\"09:00\\\", \\\"to\\\": \\\"22:00\\\"}, \\\"thu\\\": {\\\"open\\\": true, \\\"from\\\": \\\"09:00\\\", \\\"to\\\": \\\"22:00\\\"}, \\\"fri\\\": {\\\"open\\\": true, \\\"from\\\": \\\"09:00\\\", \\\"to\\\": \\\"22:00\\\"}, \\\"sat\\\": {\\\"open\\\": true, \\\"from\\\": \\\"09:00\\\", \\\"to\\\": \\\"22:00\\\"}, \\\"sun\\\": {\\\"open\\\": true, \\\"from\\\": \\\"09:00\\\", \\\"to\\\": \\\"22:00\\\"}}\",\n  \"closures\": \"[]\",\n  \"prepTimeMins\": 20,\n  \"deliveryRadiusKm\": 5,\n  \"packagingCharge\": 10,\n  \"ecoPackaging\": false,\n  \"autoAccept\": false,\n  \"scheduledOrders\": false,\n  \"takeaway\": false,\n  \"cancellationPolicy\": \"\",\n  \"pickupInstructions\": \"\",\n  \"operationsExtra\": \"{\\\"busyBuffer\\\": 5, \\\"autoAdjust\\\": false, \\\"deliveryMode\\\": \\\"platform\\\", \\\"minOrder\\\": 150, \\\"deliveryFee\\\": 30, \\\"freeAbove\\\": 500, \\\"maxAcceptMins\\\": 5, \\\"notifyDashboard\\\": true, \\\"notifyApp\\\": true, \\\"notifySms\\\": false, \\\"notifyEmail\\\": false, \\\"sound\\\": true, \\\"packagingEnabled\\\": true, \\\"packagingType\\\": \\\"per_order\\\", \\\"packagingNotes\\\": \\\"\\\", \\\"pickupLocation\\\": \\\"Ground floor, Gate 2\\\", \\\"parking\\\": \\\"\\\", \\\"contactName\\\": \\\"Manager\\\", \\\"contactPhone\\\": \\\"9876543210\\\"}\"\n}"
+                }
+              }
+            },
+            {
+              "name": "Step 5 - Test order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/restaurant/test-order",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "restaurant",
+                    "test-order"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Step 5 - Go Live (submits to admin)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/restaurant/launch",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "restaurant",
+                    "launch"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Upload document",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/documents",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "kind",
+                      "type": "text",
+                      "value": "RESTAURANT_PHOTO"
+                    }
+                  ]
+                },
+                "description": "Returns {url}. Use it as restaurantPhotoUrl / licenseDocUrl / fssaiDocUrl / ownerIdDocUrl."
+              }
+            },
+            {
+              "name": "Get document",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/documents/{{documentId}}",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents",
+                    "{{documentId}}"
+                  ]
+                },
+                "description": "Update: Needs the owner's Bearer token, OR header X-Internal-Key, OR signed link (?exp=&sig=). 404 for non-owners, 401 without credentials. GET /api/documents/{id}/signed-url (internal key) returns a 10-min link."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Menu",
+          "item": [
+            {
+              "name": "List menu",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/menu",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "menu"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Add item",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/menu",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "menu"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Tikka\",\n  \"description\": \"\",\n  \"category\": \"Starters\",\n  \"price\": 200,\n  \"veg\": true,\n  \"available\": true,\n  \"images\": [],\n  \"dietaryTags\": [\n    \"Jain\"\n  ],\n  \"allergens\": [\n    \"Dairy\"\n  ],\n  \"variants\": [\n    {\n      \"name\": \"Half\",\n      \"portion\": \"250 g\",\n      \"price\": 120\n    }\n  ],\n  \"addons\": [\n    {\n      \"name\": \"Extra cheese\",\n      \"price\": 30\n    }\n  ],\n  \"prepTimeMins\": 20\n}"
+                }
+              }
+            },
+            {
+              "name": "Update item",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/menu/{{menuItemId}}",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "menu",
+                    "{{menuItemId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Tikka\",\n  \"description\": \"\",\n  \"category\": \"Starters\",\n  \"price\": 200,\n  \"veg\": true,\n  \"available\": true,\n  \"images\": [],\n  \"dietaryTags\": [\n    \"Jain\"\n  ],\n  \"allergens\": [\n    \"Dairy\"\n  ],\n  \"variants\": [\n    {\n      \"name\": \"Half\",\n      \"portion\": \"250 g\",\n      \"price\": 120\n    }\n  ],\n  \"addons\": [\n    {\n      \"name\": \"Extra cheese\",\n      \"price\": 30\n    }\n  ],\n  \"prepTimeMins\": 20\n}"
+                }
+              }
+            },
+            {
+              "name": "Set availability",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/menu/{{menuItemId}}/availability",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "menu",
+                    "{{menuItemId}}",
+                    "availability"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"available\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Delete item",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/menu/{{menuItemId}}",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "menu",
+                    "{{menuItemId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Menu categories",
+          "item": [
+            {
+              "name": "List categories",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/menu-categories",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "menu-categories"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Add category",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/menu-categories",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "menu-categories"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Starters\"\n}"
+                }
+              }
+            },
+            {
+              "name": "Reorder categories",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/menu-categories/order",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "menu-categories",
+                    "order"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ids\": [\n    1,\n    2\n  ]\n}"
+                }
+              }
+            },
+            {
+              "name": "Rename category",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/menu-categories/{{categoryId}}",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "menu-categories",
+                    "{{categoryId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Mains\"\n}"
+                }
+              }
+            },
+            {
+              "name": "Delete category",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/menu-categories/{{categoryId}}",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "menu-categories",
+                    "{{categoryId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Orders",
+          "item": [
+            {
+              "name": "Incoming orders",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/orders",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "orders"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Start preparing (Update: needs driver-accepted order; body prepMinutes 1-180)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/orders/{{orderId}}/prepare",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "orders",
+                    "{{orderId}}",
+                    "prepare"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"prepMinutes\":20}"
+                }
+              }
+            },
+            {
+              "name": "Mark ready",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/orders/{{orderId}}/ready",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "orders",
+                    "{{orderId}}",
+                    "ready"
+                  ]
+                },
+                "description": "Update: 409 if a concurrent action already changed the order. Order status can also be CANCELLED."
+              }
+            },
+            {
+              "name": "Handover to partner (needs pickup code)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{restaurantToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/orders/{{orderId}}/handover",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "orders",
+                    "{{orderId}}",
+                    "handover"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"12345\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Pickup code shown to the delivery partner."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public",
+          "item": [
+            {
+              "name": "List restaurants",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/public/restaurants",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "public",
+                    "restaurants"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Search dishes",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/public/restaurants/dishes?q=biryani",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "public",
+                    "restaurants",
+                    "dishes"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "biryani"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Restaurant detail",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{restaurantUrl}}/api/public/restaurants/{{restaurantId}}",
+                  "host": [
+                    "{{restaurantUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "public",
+                    "restaurants",
+                    "{{restaurantId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Driver API",
+      "item": [
+        {
+          "name": "Auth",
+          "item": [
+            {
+              "name": "Register (sends 6-digit code)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/auth/register",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"new.driver@example.com\",\n  \"password\": \"Passw0rd!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Returns {email, verificationRequired, message}. No token until the email is verified."
+              }
+            },
+            {
+              "name": "Verify email (returns JWT)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/auth/verify-email",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "verify-email"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"new.driver@example.com\",\n  \"code\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const t = pm.response.json().token;",
+                      "  if (t) pm.collectionVariables.set(\"driverToken\", t);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Resend verification code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/auth/resend-verification",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "resend-verification"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"new.driver@example.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: 429 with Retry-After if resent within 60s."
+              }
+            },
+            {
+              "name": "Login (saves token)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/auth/login",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"test1@t.com\",\n  \"password\": \"test\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Unverified accounts get 403 and a fresh code by email."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const t = pm.response.json().token;",
+                      "  if (t) pm.collectionVariables.set(\"driverToken\", t);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Forgot password (sends code)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/auth/forgot-password",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "forgot-password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"test1@t.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Reset password",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/auth/reset-password",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "reset-password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"test1@t.com\",\n  \"code\": \"123456\",\n  \"newPassword\": \"NewPassw0rd!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: Min password 6. Old JWTs return 401 afterwards. Does not verify the email."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profile",
+          "item": [
+            {
+              "name": "Get profile",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/profile",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profile"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Update profile (phone = 10 digits)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/profile",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profile"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test User\",\n  \"phone\": \"9876543210\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Partner",
+          "item": [
+            {
+              "name": "Get my partner profile",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/partner",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partner"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Submit for approval",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/partner",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partner"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Ravi Kumar\",\n  \"phone\": \"9876543210\",\n  \"city\": \"Bengaluru\",\n  \"vehicleType\": \"BIKE\",\n  \"vehicleNumber\": \"KA01AB1234\",\n  \"licenseNumber\": \"DL1420110012345\",\n  \"profileExtra\": \"{\\\"email\\\": \\\"rahul@example.com\\\", \\\"dob\\\": \\\"1995-06-15\\\", \\\"serviceZone\\\": \\\"Indiranagar\\\", \\\"emergencyName\\\": \\\"Suresh Kumar\\\", \\\"emergencyPhone\\\": \\\"9123456789\\\", \\\"licenseExpiry\\\": \\\"2030-06-12\\\", \\\"rcDocUrl\\\": \\\"/api/documents/<rc>\\\", \\\"insuranceDocUrl\\\": \\\"/api/documents/<insurance>\\\", \\\"accountHolder\\\": \\\"Rahul Kumar\\\", \\\"accountNumber\\\": \\\"123456789012\\\", \\\"ifsc\\\": \\\"HDFC0001234\\\", \\\"upi\\\": \\\"\\\"}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Update details",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/partner",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partner"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Ravi Kumar\",\n  \"phone\": \"9876543210\",\n  \"city\": \"Bengaluru\",\n  \"vehicleType\": \"BIKE\",\n  \"vehicleNumber\": \"KA01AB1234\",\n  \"licenseNumber\": \"DL1420110012345\",\n  \"profileExtra\": \"{\\\"email\\\": \\\"rahul@example.com\\\", \\\"dob\\\": \\\"1995-06-15\\\", \\\"serviceZone\\\": \\\"Indiranagar\\\", \\\"emergencyName\\\": \\\"Suresh Kumar\\\", \\\"emergencyPhone\\\": \\\"9123456789\\\", \\\"licenseExpiry\\\": \\\"2030-06-12\\\", \\\"rcDocUrl\\\": \\\"/api/documents/<rc>\\\", \\\"insuranceDocUrl\\\": \\\"/api/documents/<insurance>\\\", \\\"accountHolder\\\": \\\"Rahul Kumar\\\", \\\"accountNumber\\\": \\\"123456789012\\\", \\\"ifsc\\\": \\\"HDFC0001234\\\", \\\"upi\\\": \\\"\\\"}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: Approved partner changing vehicle/licence/documents goes back to PENDING_APPROVAL and offline. 409 if a delivery is active."
+              }
+            },
+            {
+              "name": "Go online / offline",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/partner/online",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partner",
+                    "online"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"online\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Offline partners see no orders and cannot accept. Going offline with active deliveries returns 409."
+              }
+            },
+            {
+              "name": "Upload document",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/documents",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "kind",
+                      "type": "text",
+                      "value": "PHOTO"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get document",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{driverUrl}}/api/documents/{{documentId}}",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents",
+                    "{{documentId}}"
+                  ]
+                },
+                "description": "Update: Needs owner Bearer token, OR X-Internal-Key, OR signed link (?exp=&sig=, 1h). 404 non-owner, 401 no credentials. Document URLs returned by the API already carry a signed query."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deliveries",
+          "item": [
+            {
+              "name": "Available orders (online only)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/deliveries/available",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "deliveries",
+                    "available"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "My deliveries",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/deliveries/mine",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "deliveries",
+                    "mine"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Earnings summary (driver)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/deliveries/earnings",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "deliveries",
+                    "mine"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Accept delivery",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/deliveries/{{deliveryId}}/accept",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "deliveries",
+                    "{{deliveryId}}",
+                    "accept"
+                  ]
+                },
+                "description": "Update: One active delivery per driver (409 otherwise). 403 for deactivated partners (also on available/location)."
+              }
+            },
+            {
+              "name": "Reached delivery location (customer is alerted)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/deliveries/{{deliveryId}}/arrived",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "deliveries",
+                    "{{deliveryId}}",
+                    "arrived"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Mark delivered",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/deliveries/{{deliveryId}}/deliver",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "deliveries",
+                    "{{deliveryId}}",
+                    "deliver"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Send live location",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{driverToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/deliveries/{{deliveryId}}/location",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "deliveries",
+                    "{{deliveryId}}",
+                    "location"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"latitude\": 13.022,\n  \"longitude\": 77.6422\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Internal",
+          "item": [
+            {
+              "name": "Tracking for order (service-to-service)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Internal-Key",
+                    "value": "dev-internal-key"
+                  }
+                ],
+                "url": {
+                  "raw": "{{driverUrl}}/api/internal/tracking/{{orderId}}",
+                  "host": [
+                    "{{driverUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "internal",
+                    "tracking",
+                    "{{orderId}}"
+                  ]
+                },
+                "description": "Requires header X-Internal-Key (default dev-internal-key)."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin API",
+      "item": [
+        {
+          "name": "Auth",
+          "item": [
+            {
+              "name": "Register (sends 6-digit code)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/auth/register",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"new.admin@example.com\",\n  \"password\": \"Passw0rd!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Returns {email, verificationRequired, message}. No token until the email is verified.\n\nUpdate: Now requires Authorization: Bearer <SUPER_ADMIN token>. Creates an ADMIN user. 401/403 otherwise."
+              }
+            },
+            {
+              "name": "Verify email (returns JWT)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/auth/verify-email",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "verify-email"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"new.admin@example.com\",\n  \"code\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const t = pm.response.json().token;",
+                      "  if (t) pm.collectionVariables.set(\"adminToken\", t);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Resend verification code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/auth/resend-verification",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "resend-verification"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"new.admin@example.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: 429 if resent within 60s."
+              }
+            },
+            {
+              "name": "Login (saves token)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/auth/login",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"admin@pepperzo.com\",\n  \"password\": \"Admin@123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Unverified accounts get 403 and a fresh code by email."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const t = pm.response.json().token;",
+                      "  if (t) pm.collectionVariables.set(\"adminToken\", t);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Forgot password (sends code)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/auth/forgot-password",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "forgot-password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"admin@pepperzo.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Reset password",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/auth/reset-password",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "reset-password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"admin@pepperzo.com\",\n  \"code\": \"123456\",\n  \"newPassword\": \"NewPassw0rd!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Update: Min password 6. Old JWTs return 401 afterwards."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restaurant reviews",
+          "item": [
+            {
+              "name": "List reviews",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/reviews?status=PENDING",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reviews"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "PENDING"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Review detail",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/reviews/{{reviewId}}",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reviews",
+                    "{{reviewId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Approve",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/reviews/{{reviewId}}/approve",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reviews",
+                    "{{reviewId}}",
+                    "approve"
+                  ]
+                },
+                "description": "Update: 409 if the review was already decided or a concurrent decision won."
+              }
+            },
+            {
+              "name": "Reject",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/reviews/{{reviewId}}/reject",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reviews",
+                    "{{reviewId}}",
+                    "reject"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"FSSAI document is not readable\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delivery partner reviews",
+          "item": [
+            {
+              "name": "List partner reviews",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/partner-reviews?status=PENDING",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partner-reviews"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "PENDING"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Approve partner",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/partner-reviews/{{partnerReviewId}}/approve",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partner-reviews",
+                    "{{partnerReviewId}}",
+                    "approve"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Reject partner",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/partner-reviews/{{partnerReviewId}}/reject",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partner-reviews",
+                    "{{partnerReviewId}}",
+                    "reject"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Driving licence is not readable\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Deactivate partner (approved only)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/partner-reviews/{{partnerReviewId}}/deactivate",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partner-reviews",
+                    "{{partnerReviewId}}",
+                    "deactivate"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Repeated policy violations\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revenue",
+          "item": [
+            {
+              "name": "Revenue orders (platform fee, restaurant revenue, tips)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{adminUrl}}/api/revenue/orders",
+                  "host": [
+                    "{{adminUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "revenue",
+                    "orders"
+                  ]
+                },
+                "description": "Update: Optional ?page=0&size=500 (max 1000). All /api/** (except /api/auth/**) need an admin-role token: 403 for no role."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Menu review & suggestions (Kafka topic restaurant.suggestions)",
+      "item": [
+        {
+          "name": "Admin: review menu (live)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{adminUrl}}/api/reviews/60/menu"
+            }
+          }
+        },
+        {
+          "name": "Admin: list suggestions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{adminUrl}}/api/reviews/60/suggestions"
+            }
+          }
+        },
+        {
+          "name": "Admin: add suggestion (scope GENERAL|CATEGORY|ITEM|DETAILS)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adminUrl}}/api/reviews/60/suggestions"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"scope\":\"GENERAL\",\"message\":\"Add photos\"}"
+            }
+          }
+        },
+        {
+          "name": "Admin: delete suggestion",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{adminUrl}}/api/reviews/60/suggestions/1"
+            }
+          }
+        },
+        {
+          "name": "Restaurant: internal menu (X-Internal-Key)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Key",
+                "value": "dev-internal-key"
+              }
+            ],
+            "url": {
+              "raw": "{{restaurantUrl}}/api/internal/restaurants/165/menu"
+            }
+          }
+        },
+        {
+          "name": "Restaurant: list admin suggestions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{restaurantToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{restaurantUrl}}/api/restaurant/suggestions"
+            }
+          }
+        },
+        {
+          "name": "Restaurant: resolve suggestion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{restaurantToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{restaurantUrl}}/api/restaurant/suggestions/1/resolve"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"resolved\":true}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "customerUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "restaurantUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "driverUrl",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "adminUrl",
+      "value": "http://localhost:8084"
+    },
+    {
+      "key": "customerToken",
+      "value": ""
+    },
+    {
+      "key": "restaurantToken",
+      "value": ""
+    },
+    {
+      "key": "driverToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "restaurantId",
+      "value": "62"
+    },
+    {
+      "key": "orderId",
+      "value": "1"
+    },
+    {
+      "key": "menuItemId",
+      "value": "336"
+    },
+    {
+      "key": "deliveryId",
+      "value": "1"
+    },
+    {
+      "key": "reviewId",
+      "value": "1"
+    },
+    {
+      "key": "partnerReviewId",
+      "value": "1"
+    },
+    {
+      "key": "documentId",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    }
+  ]
+}

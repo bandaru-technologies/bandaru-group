@@ -1,0 +1,79 @@
+{
+  "jwt": "eyJ",
+  "refreshToken": "eyJ",
+  "username": "john.doe",
+  "clientId": "db14a5c2-3171-4692-86dc-72cf68bd121d",
+  "roles": ["ADMIN", "USER"],
+  "claims": {
+    "menus": [
+      {
+        "menuName": "Home",
+        "url": "/dashboard",
+        "icon": "home",
+        "order": 1
+      },
+      {
+        "menuName": "DDC",
+        "icon": "warehouse",
+        "order": 2,
+        "type": "group",
+        "children": [
+          {
+            "menuName": "Report Slideshow",
+            "url": "/ddc/report/slideshow",
+            "icon": "desktop",
+            "order": 1,
+            "properties": { "trigger": "openReportModal" }
+          },
+          {
+            "menuName": "View Reports",
+            "icon": "eye",
+            "order": 2,
+            "type": "group",
+            "children": [
+              {
+                "menuName": "Summary",
+                "url": "/ddc/report/summary",
+                "icon": "list",
+                "order": 1,
+                "properties": { "trigger": "openReportModal" }
+              },
+              {
+                "menuName": "Load Monitoring",
+                "url": "/ddc/report/load-monitoring",
+                "icon": "litecoin-sign",
+                "order": 2,
+                "properties": { "trigger": "openReportModal" }
+              },
+              {
+                "menuName": "Receiving Monitoring",
+                "url": "/ddc/report/receiving-monitoring",
+                "icon": "truck-ramp-box",
+                "order": 3,
+                "properties": { "trigger": "openReportModal" }
+              },
+              {
+                "menuName": "GHCPH",
+                "url": "/ddc/report/ghcph",
+                "icon": "gauge-high",
+                "order": 4,
+                "properties": { "trigger": "openReportModal" }
+              },
+              {
+                "menuName": "Outbound Forecast",
+                "url": "/ddc/report/outbound-forecast",
+                "icon": "chart-line",
+                "order": 5,
+                "badge": "NEW",
+                "properties": { "trigger": "openReportModal" }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "validate_bearer": {
+      "displayName": "John Doe"
+    }
+  }
+}
