@@ -3,14 +3,16 @@ import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
-import ContactPage from './pages/ContactPage';
+import OrdersPage from './pages/OrdersPage';
 import LoginPage from './pages/LoginPage';
+import ManageProductsPage from './pages/ManageProductsPage';
 
 function App() {
-  const [page, setPage] = useState('home'); // 'home' | 'contact' | 'login'
+  const [page, setPage] = useState('home'); // 'home' | 'orders' | 'manage' | 'login'
 
   let content;
-  if (page === 'contact') content = <ContactPage />;
+  if (page === 'orders') content = <OrdersPage onNavigate={setPage} />;
+  else if (page === 'manage') content = <ManageProductsPage onNavigate={setPage} />;
   else if (page === 'login') content = <LoginPage onNavigate={setPage} />;
   else content = <HomePage onNavigate={setPage} />;
 

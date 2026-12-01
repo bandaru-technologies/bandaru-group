@@ -40,3 +40,19 @@ export const authApi = {
     request('/api/auth/login', { method: 'POST', body: { username, password } }),
   me: (token) => request('/api/users/me', { token }),
 };
+
+export const productApi = {
+  list: (page = 0, size = 100) => request(`/api/products?page=${page}&size=${size}&sort=newest`),
+  categories: () => request('/api/categories'),
+  create: (token, body) => request('/api/admin/products', { method: 'POST', body, token }),
+  update: (token, id, body) => request(`/api/admin/products/${id}`, { method: 'PUT', body, token }),
+  remove: (token, id) => request(`/api/admin/products/${id}`, { method: 'DELETE', token }),
+};
+
+export const orderApi = {
+  list: (token) => request('/api/admin/orders', { token }),
+};
+
+export const statsApi = {
+  get: (token) => request('/api/admin/stats', { token }),
+};
