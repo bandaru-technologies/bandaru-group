@@ -103,9 +103,9 @@ export default function ManageProductsPage({ onNavigate }) {
 
   return (
     <section className="mx-auto max-w-6xl px-6 py-10">
-      <h2 className="text-2xl font-bold text-gray-900">{editingId ? 'Edit product' : 'Add a product'}</h2>
+      <h2 className="font-serif text-2xl font-semibold text-gray-900">{editingId ? 'Edit product' : 'Add a product'}</h2>
 
-      <form onSubmit={handleSubmit} className="mt-6 grid gap-4 md:grid-cols-2">
+      <form onSubmit={handleSubmit} className="mt-6 grid gap-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100 md:grid-cols-2">
         <input required placeholder="Name" value={form.name} onChange={set('name')} className={`${input} md:col-span-2`} />
         <textarea placeholder="Description" rows={3} value={form.description} onChange={set('description')} className={`${input} md:col-span-2`} />
         <select value={form.categorySlug} onChange={set('categorySlug')} className={input}>
@@ -135,10 +135,10 @@ export default function ManageProductsPage({ onNavigate }) {
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
       {message && <p className="mt-4 text-sm text-emerald-700">{message}</p>}
 
-      <h3 className="mt-12 text-xl font-bold text-gray-900">Products ({products.length})</h3>
-      <div className="mt-4 overflow-x-auto rounded-lg border border-gray-200">
+      <h3 className="mt-12 font-serif text-xl font-semibold text-gray-900">Products ({products.length})</h3>
+      <div className="mt-4 overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
         <table className="w-full text-left text-sm">
-          <thead className="bg-gray-50 text-gray-600">
+          <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
             <tr><th className="p-3">Product</th><th className="p-3">Category</th><th className="p-3">Price</th><th className="p-3">Stock</th><th className="p-3" /></tr>
           </thead>
           <tbody>

@@ -10,16 +10,15 @@ export default function Navbar({ onNavigate, page }) {
   const { isAuthenticated, username, logout } = useAuth();
 
   const linkClass = (id) =>
-    `flex items-center gap-1.5 rounded-full px-4 py-1.5 transition ${
-      page === id ? 'bg-white text-[#065f46] shadow' : 'text-emerald-50 hover:bg-white/15'
+    `flex items-center gap-1.5 border-b-2 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider transition ${
+      page === id ? 'border-amber-400 text-white' : 'border-transparent text-emerald-200 hover:text-white'
     }`;
 
   return (
-    <header className="sticky top-0 z-50 bg-gradient-to-r from-[#064e3b] to-[#065f46] text-white shadow-lg">
+    <header className="sticky top-0 z-50 bg-[#064e3b] text-white shadow-md">
       <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
         <button onClick={() => onNavigate('home')} className="flex items-center gap-2">
-          <span className="text-2xl">🧵</span>
-          <span className="text-xl font-bold tracking-tight">Bandaru Silks</span>
+          <span className="font-serif text-xl font-semibold tracking-wide">Bandaru Silks</span>
           <span className="rounded bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-950">
             Admin
           </span>

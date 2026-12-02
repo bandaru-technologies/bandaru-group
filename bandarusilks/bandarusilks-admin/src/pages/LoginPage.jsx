@@ -25,8 +25,8 @@ export default function LoginPage({ onNavigate }) {
   }
 
   return (
-    <section className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-6 py-16">
-      <h2 className="text-center text-2xl font-bold text-gray-900">
+    <section className="mx-auto my-12 flex max-w-md flex-col justify-center rounded-2xl bg-white px-8 py-12 shadow-sm ring-1 ring-gray-100">
+      <h2 className="text-center font-serif text-3xl font-semibold text-gray-900">
         {mode === 'login' ? 'Admin Login' : 'Create Account'}
       </h2>
       <p className="mt-1 text-center text-sm text-gray-500">

@@ -3,14 +3,13 @@ import { useAuth } from '../context/AuthContext';
 export default function Hero() {
   const { isAuthenticated, username } = useAuth();
   return (
-    <section className="bg-gradient-to-b from-[#065f46] to-[#064e3b] px-6 py-10 text-white">
+    <section className="border-b border-gray-200 bg-white px-6 py-8">
       <div className="mx-auto max-w-6xl">
-        <h1 className="text-3xl font-extrabold tracking-tight">
-          {isAuthenticated ? `Welcome back, ${username}` : 'Bandaru Silks Admin Portal'}
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-amber-600">Admin portal</p>
+        <h1 className="mt-1 font-serif text-3xl font-semibold text-gray-900">
+          {isAuthenticated ? `Welcome back, ${username}` : 'Bandaru Silks Admin'}
         </h1>
-        <p className="mt-2 text-emerald-100">
-          Manage products, track customer orders and keep an eye on stock.
-        </p>
+        <p className="mt-1 text-sm text-gray-500">Manage products, track customer orders and keep an eye on stock.</p>
       </div>
     </section>
   );

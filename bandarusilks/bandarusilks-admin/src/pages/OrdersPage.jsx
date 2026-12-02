@@ -32,16 +32,16 @@ export default function OrdersPage({ onNavigate }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div className="mx-auto max-w-6xl px-6 py-10">
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-[#065f46]">Customer Orders</h1>
-        <button onClick={load} className="rounded-full border border-[#065f46] px-4 py-1.5 text-[#065f46]">Refresh</button>
+        <h1 className="font-serif text-2xl font-semibold text-gray-900">Customer orders</h1>
+        <button onClick={load} className="rounded-full border border-gray-300 px-4 py-1.5 text-sm hover:border-[#065f46] hover:text-[#065f46]">Refresh</button>
       </div>
       {error && <p className="mb-4 rounded bg-red-50 p-3 text-red-700">Could not load orders (admin access required): {error}</p>}
       {orders && orders.length === 0 && <p className="text-gray-600">No orders placed yet.</p>}
       <div className="space-y-4">
         {(orders ?? []).map((o) => (
-          <div key={o.id} className="rounded-xl border border-gray-200 p-4 shadow-sm">
+          <div key={o.id} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="font-semibold">{o.orderNumber}</span>
