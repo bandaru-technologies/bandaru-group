@@ -8,3 +8,6 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>,
 )
+
+// Wake the free-tier API (cold start ~90s) while the user is still looking at the page.
+fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'}/api/products?size=1`).catch(() => {});
