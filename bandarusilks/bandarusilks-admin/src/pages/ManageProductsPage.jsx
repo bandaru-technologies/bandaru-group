@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { productApi } from '../api/client';
+import { imageApi, productApi } from '../api/client';
+import compressImage from '../lib/compressImage';
 
 const EMPTY = {
   name: '', description: '', categorySlug: '', price: '', mrp: '', fabric: '', color: '',
@@ -18,6 +19,7 @@ export default function ManageProductsPage({ onNavigate }) {
   const [error, setError] = useState(null);
   const [message, setMessage] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const load = useCallback(() => {
     productApi.list().then((page) => setProducts(page.content ?? [])).catch((e) => setError(e.message));
@@ -51,6 +53,41 @@ export default function ManageProductsPage({ onNavigate }) {
     setMessage(null);
     setError(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  const imageList = form.imageUrls.split('\n').map((u) => u.trim()).filter(Boolean);
+  const setImages = (list) => setForm((f) => ({ ...f, imageUrls: list.join('\n') }));
+
+  async function handleFiles(e) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (!files.length) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const urls = [];
+      for (const file of files) {
+        urls.push(await imageApi.upload(token, await compressImage(file)));
+      }
+      setImages([...imageList, ...urls]);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function saveStock(p, value) {
+    const n = Number(value);
+    if (value === '' || Number.isNaN(n) || n < 0 || n === p.stockQuantity) return;
+    setError(null);
+    try {
+      const updated = await productApi.updateStock(token, p.id, n);
+      setProducts((list) => list.map((x) => (x.id === p.id ? updated : x)));
+      setMessage(`Stock for "${p.name}" set to ${n}.`);
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   function reset() {
@@ -117,7 +154,25 @@ export default function ManageProductsPage({ onNavigate }) {
         <input required type="number" min="1" step="0.01" placeholder="Price (₹)" value={form.price} onChange={set('price')} className={input} />
         <input type="number" min="0" step="0.01" placeholder="MRP (₹, optional)" value={form.mrp} onChange={set('mrp')} className={input} />
         <input required type="number" min="0" placeholder="Stock quantity" value={form.stockQuantity} onChange={set('stockQuantity')} className={input} />
-        <textarea placeholder="Image URLs (one per line)" rows={3} value={form.imageUrls} onChange={set('imageUrls')} className={`${input} md:col-span-2`} />
+        <div className="md:col-span-2">
+          <p className="mb-2 text-sm font-medium text-gray-700">Photos</p>
+          <div className="flex flex-wrap gap-3">
+            {imageList.map((url, i) => (
+              <div key={url} className="relative h-24 w-20 overflow-hidden rounded-lg ring-1 ring-gray-200">
+                <img src={url} alt="" className="h-full w-full object-cover" />
+                {i === 0 && <span className="absolute bottom-0 left-0 right-0 bg-black/60 text-center text-[10px] text-white">Cover</span>}
+                <button type="button" onClick={() => setImages(imageList.filter((u) => u !== url))}
+                  className="absolute right-0.5 top-0.5 h-5 w-5 rounded-full bg-white/90 text-xs text-red-600">✕</button>
+              </div>
+            ))}
+            <label className="flex h-24 w-20 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 text-xs text-gray-500 hover:border-[#065f46] hover:text-[#065f46]">
+              <span className="text-2xl">{uploading ? '…' : '＋'}</span>
+              {uploading ? 'Uploading' : 'Upload'}
+              <input type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} disabled={uploading} />
+            </label>
+          </div>
+          <textarea placeholder="…or paste image URLs (one per line)" rows={2} value={form.imageUrls} onChange={set('imageUrls')} className={`${input} mt-3 w-full text-xs`} />
+        </div>
         <label className="flex items-center gap-2 text-sm text-gray-700">
           <input type="checkbox" checked={form.featured} onChange={set('featured')} /> Featured on home page
         </label>
@@ -150,7 +205,14 @@ export default function ManageProductsPage({ onNavigate }) {
                 </td>
                 <td className="p-3">{p.categoryName ?? '—'}</td>
                 <td className="p-3">₹{p.price}</td>
-                <td className="p-3">{p.stockQuantity}</td>
+                <td className="p-3">
+                  <input
+                    type="number" min="0" defaultValue={p.stockQuantity} key={`${p.id}-${p.stockQuantity}`}
+                    onBlur={(e) => saveStock(p, e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                    className={`w-20 rounded-md border px-2 py-1 ${p.stockQuantity < 5 ? 'border-red-300 bg-red-50 text-red-700' : 'border-gray-200'}`}
+                  />
+                </td>
                 <td className="space-x-3 p-3 text-right">
                   <button onClick={() => startEdit(p)} className="text-[#065f46] underline">Edit</button>
                   <button onClick={() => handleDelete(p)} className="text-red-600 underline">Delete</button>

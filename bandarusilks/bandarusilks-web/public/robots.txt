@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bandarusilks-664.netlify.app/sitemap.xml

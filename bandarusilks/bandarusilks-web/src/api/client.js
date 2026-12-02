@@ -56,6 +56,18 @@ export const catalogApi = {
   bySlug: (slug) => request(`/api/products/${slug}`),
 };
 
+export const wishlistApi = {
+  list: (token) => request('/api/wishlist', { token }),
+  add: (token, productId) => request(`/api/wishlist/${productId}`, { method: 'PUT', token }),
+  remove: (token, productId) => request(`/api/wishlist/${productId}`, { method: 'DELETE', token }),
+};
+
+export const reviewApi = {
+  list: (slug) => request(`/api/products/${slug}/reviews`),
+  submit: (token, slug, rating, comment) =>
+    request(`/api/products/${slug}/reviews`, { method: 'POST', token, body: { rating, comment } }),
+};
+
 export const cartApi = {
   get: (token) => request('/api/cart', { token }),
   addItem: (token, productId, quantity) =>

@@ -1,3 +1,4 @@
+import useSeo from '../hooks/useSeo';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { catalogApi } from '../api/client';
@@ -18,6 +19,7 @@ const PRICES = [
 ];
 
 export default function ShopPage() {
+  useSeo({ title: 'Shop sarees', description: "Browse silk and handloom sarees by category, price and fabric." });
   const [searchParams, setSearchParams] = useSearchParams();
   const category = searchParams.get('category') || '';
   const search = searchParams.get('search') || '';

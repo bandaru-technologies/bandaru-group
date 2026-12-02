@@ -5,6 +5,10 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import ProductImage from '../components/ProductImage';
 import ProductCard from '../components/ProductCard';
+import WishlistButton from '../components/WishlistButton';
+import Reviews from '../components/Reviews';
+import Stars from '../components/Stars';
+import useSeo from '../hooks/useSeo';
 
 const money = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 
@@ -20,6 +24,7 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState(null);
   const [added, setAdded] = useState(false);
+  const [summary, setSummary] = useState(null);
 
   useEffect(() => {
     setProduct(null); setAdded(false); setActive(0); setQuantity(1); setError(null);
@@ -41,6 +46,24 @@ export default function ProductDetailPage() {
     setAdded(ok);
     if (ok && goCheckout) navigate('/cart');
   }
+
+  useSeo({
+    title: product?.name,
+    description: product ? (product.description || `${product.name} — handwoven ${product.categoryName ?? 'saree'} at Bandaru Silks`).slice(0, 160) : undefined,
+    image: product?.imageUrls?.[0],
+    jsonLd: product && {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      description: product.description,
+      image: product.imageUrls,
+      offers: {
+        '@type': 'Offer', priceCurrency: 'INR', price: product.price,
+        availability: product.stockQuantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      },
+      ...(summary?.count ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: summary.average, reviewCount: summary.count } } : {}),
+    },
+  });
 
   if (error) return <p className="mx-auto max-w-7xl px-4 py-12 text-red-600">{error}</p>;
   if (!product) return <p className="mx-auto max-w-7xl px-4 py-12 text-gray-500">Loading…</p>;
@@ -78,6 +101,11 @@ export default function ProductDetailPage() {
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-amber-600">{product.categoryName}</p>
           <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-900">{product.name}</h1>
+          {summary?.count > 0 && (
+            <a href="#reviews" className="mt-1 inline-block text-sm text-gray-600">
+              <Stars value={summary.average} /> {summary.average} ({summary.count})
+            </a>
+          )}
 
           <div className="mt-4 flex items-baseline gap-3">
             <span className="text-2xl font-bold text-gray-900">{money(product.price)}</span>
@@ -110,6 +138,7 @@ export default function ProductDetailPage() {
                   className="bg-[#065f46] px-8 py-3 text-sm font-semibold uppercase tracking-wider text-white disabled:opacity-60">
                   Buy now
                 </button>
+                <WishlistButton product={product} className="!h-12 !w-12 border border-gray-300" />
               </div>
             </>
           )}
@@ -134,6 +163,8 @@ export default function ProductDetailPage() {
           )}
         </div>
       </div>
+
+      <Reviews slug={slug} onSummary={setSummary} />
 
       {related.length > 0 && (
         <section className="mt-16">

@@ -1,3 +1,4 @@
+import useSeo from '../hooks/useSeo';
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { catalogApi } from '../api/client';
@@ -27,6 +28,7 @@ function Section({ eyebrow, title, link, children }) {
 }
 
 export default function HomePage() {
+  useSeo({ title: '', description: "Handwoven Kanchipuram, Banarasi and cotton handloom sarees from Bandaru Silks. Authentic weaves, delivered across India." });
   const [categories, setCategories] = useState([]);
   const [featured, setFeatured] = useState([]);
   const [newest, setNewest] = useState([]);

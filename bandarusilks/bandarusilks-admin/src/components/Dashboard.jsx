@@ -14,6 +14,24 @@ function Card({ label, value, icon, tone = 'text-gray-900', bg = 'bg-emerald-50'
   );
 }
 
+function SalesChart({ data }) {
+  const max = Math.max(1, ...data.map((d) => Number(d.revenue)));
+  return (
+    <div className="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Revenue — last {data.length} days</p>
+      <div className="flex h-44 items-end gap-2">
+        {data.map((d) => (
+          <div key={d.date} className="group flex h-full flex-1 flex-col items-center justify-end" title={`${d.date}: ₹${d.revenue} (${d.orders} orders)`}>
+            <span className="mb-1 hidden text-[10px] text-gray-600 group-hover:block">₹{d.revenue}</span>
+            <div className="w-full rounded-t bg-[#065f46]/80 group-hover:bg-[#065f46]" style={{ height: `${(Number(d.revenue) / max) * 100}%`, minHeight: d.revenue > 0 ? 4 : 1 }} />
+            <span className="mt-1 text-[10px] text-gray-400">{d.date.slice(8)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const { token, isAuthenticated } = useAuth();
   const [stats, setStats] = useState(null);
@@ -35,8 +53,11 @@ export default function Dashboard() {
         <Card icon="🗓️" bg="bg-amber-50" label="Today's orders" value={stats?.todayOrders} />
         <Card icon="🧵" bg="bg-sky-50" label="Total products" value={stats?.totalProducts} />
         <Card icon="👥" bg="bg-violet-50" label="Total users" value={stats?.totalUsers} />
+        <Card icon="💰" bg="bg-green-50" label="Total revenue" value={stats && `₹${Number(stats.totalRevenue ?? 0).toLocaleString('en-IN')}`} />
+        <Card icon="📈" bg="bg-orange-50" label="Today's revenue" value={stats && `₹${Number(stats.todayRevenue ?? 0).toLocaleString('en-IN')}`} />
         <Card icon="⚠️" bg="bg-red-50" label="Low stock (< 5)" value={stats?.lowStockCount} tone="text-red-600" />
       </div>
+      {stats?.dailySales?.length > 0 && <SalesChart data={stats.dailySales} />}
       {stats?.lowStock?.length > 0 && (
         <ul className="mt-6 rounded-2xl bg-white p-5 text-sm shadow-sm ring-1 ring-red-100"><p className="mb-2 text-xs font-semibold uppercase tracking-wider text-red-600">Running low</p>
           {stats.lowStock.map((p) => (

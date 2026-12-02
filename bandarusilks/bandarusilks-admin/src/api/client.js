@@ -47,6 +47,24 @@ export const productApi = {
   create: (token, body) => request('/api/admin/products', { method: 'POST', body, token }),
   update: (token, id, body) => request(`/api/admin/products/${id}`, { method: 'PUT', body, token }),
   remove: (token, id) => request(`/api/admin/products/${id}`, { method: 'DELETE', token }),
+  updateStock: (token, id, stockQuantity) =>
+    request(`/api/admin/products/${id}/stock`, { method: 'PUT', body: { stockQuantity }, token }),
+};
+
+export const imageApi = {
+  // Uploads a file and returns the absolute URL to store on the product.
+  upload: async (token, file) => {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${BASE_URL}/api/admin/images`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    if (!res.ok) throw new Error(`Upload failed (${res.status})`);
+    const { path } = await res.json();
+    return `${BASE_URL}${path}`;
+  },
 };
 
 export const orderApi = {

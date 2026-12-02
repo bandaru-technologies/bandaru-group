@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import ProductImage from './ProductImage';
+import WishlistButton from './WishlistButton';
 
 export default function ProductCard({ product }) {
   const discount = product.mrp && product.mrp > product.price
@@ -19,6 +20,7 @@ export default function ProductCard({ product }) {
             className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:opacity-100"
           />
         )}
+        <WishlistButton product={product} className="absolute right-2 top-2" />
         {discount && (
           <span className="absolute left-2 top-2 bg-[#065f46] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white">
             {discount}% OFF
