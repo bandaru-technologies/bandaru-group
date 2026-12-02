@@ -16,7 +16,7 @@ export default function MegaMenu({ promoImages = [] }) {
       className="relative hidden border-t border-gray-100 bg-white lg:block"
       onMouseLeave={() => setOpenIndex(null)}
     >
-      <nav className="mx-auto flex max-w-6xl items-center gap-8 px-4 py-3 text-sm font-medium text-gray-700">
+      <nav className="mx-auto flex max-w-6xl items-center gap-8 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-700">
         {MENU_ITEMS.map((item, i) => (
           <div key={item.label} onMouseEnter={() => setOpenIndex(item.columns ? i : null)}>
             {item.columns ? (

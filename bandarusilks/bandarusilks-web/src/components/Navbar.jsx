@@ -22,53 +22,58 @@ export default function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#d7f0e2] bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-        <Link to="/" className="shrink-0 text-xl font-bold text-[#065f46]">
-          🧵 Bandaru Silks
+    <header className="sticky top-0 z-40 bg-white shadow-sm">
+      <div className="bg-[#065f46] py-1.5 text-center text-xs tracking-wide text-emerald-50">
+        Free shipping across India · Authentic handloom silks
+      </div>
+      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
+        <Link to="/" className="shrink-0 font-serif text-2xl font-semibold tracking-wide text-[#065f46]">
+          Bandaru Silks
         </Link>
 
-        <form onSubmit={handleSearch} className="order-last flex w-full flex-1 gap-2 sm:order-none sm:w-auto">
+        <form onSubmit={handleSearch} className="relative mx-auto hidden max-w-md flex-1 sm:block">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             type="text"
-            placeholder="Search sarees, fabric, colour..."
-            className="w-full rounded-full border border-gray-300 px-4 py-1.5 text-sm focus:border-[#065f46] focus:outline-none"
+            placeholder="Search sarees, fabric, colour…"
+            className="w-full rounded-full border border-gray-200 bg-gray-50 py-2 pl-4 pr-10 text-sm focus:border-[#065f46] focus:bg-white focus:outline-none"
           />
-          <button type="submit" className="rounded-full bg-[#065f46] px-4 py-1.5 text-sm font-semibold text-white">
-            Search
+          <button type="submit" aria-label="Search" className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-[#065f46]">
+            🔍
           </button>
         </form>
 
-        <nav className="ml-auto flex items-center gap-4 text-sm font-medium text-gray-700">
-          <Link to="/shop" className="hidden hover:text-[#065f46] lg:inline">Shop All</Link>
-          <Link to="/cart" className="relative hover:text-[#065f46]">
-            Cart
-            {itemCount > 0 && (
-              <span className="absolute -right-3 -top-2 rounded-full bg-[#065f46] px-1.5 text-xs text-white">
-                {itemCount}
-              </span>
-            )}
-          </Link>
+        <nav className="ml-auto flex items-center gap-4 text-sm font-medium text-gray-700 sm:ml-0">
           {isAuthenticated ? (
             <>
               <Link to="/orders" className="hover:text-[#065f46]">My Orders</Link>
-              <span className="hidden text-gray-400 sm:inline">Hi, {username}</span>
-              <button onClick={logout} className="rounded-full border border-[#065f46] px-3 py-1 text-[#065f46]">
-                Logout
-              </button>
+              <span className="hidden text-gray-400 md:inline">Hi, {username}</span>
+              <button onClick={logout} className="hover:text-[#065f46]">Logout</button>
             </>
           ) : (
-            <Link to="/login" className="rounded-full bg-[#065f46] px-4 py-1.5 text-white">
-              Login
-            </Link>
+            <Link to="/login" className="hover:text-[#065f46]">Login</Link>
           )}
+          <Link to="/cart" className="relative flex items-center gap-1 rounded-full bg-[#065f46] px-4 py-1.5 text-white">
+            🛍 Cart
+            {itemCount > 0 && (
+              <span className="rounded-full bg-amber-400 px-1.5 text-xs font-bold text-[#065f46]">{itemCount}</span>
+            )}
+          </Link>
         </nav>
       </div>
+
+      <form onSubmit={handleSearch} className="px-4 pb-3 sm:hidden">
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          type="text"
+          placeholder="Search sarees…"
+          className="w-full rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm focus:outline-none"
+        />
+      </form>
 
       <MegaMenu promoImages={promoImages} />
     </header>
   );
 }
-
